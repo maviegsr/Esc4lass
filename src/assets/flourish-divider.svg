@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 24" fill="none">
+  <!-- Hand-drawn flourish divider with tiny bow at the center -->
+  <g stroke="#A8232F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 13 C3 10, 6 3, 12 5 C17 7, 15 13, 11 12"/>
+    <path d="M12 12 C40 18, 80 6, 108 12"/>
+    <path d="M120 12 C114 4, 104 5, 106 11 C108 16, 115 15, 120 12 C126 4, 136 5, 134 11 C132 16, 125 15, 120 12 Z"/>
+    <path d="M119 13 C117 16, 115 19, 113 21"/>
+    <path d="M121 13 C123 16, 125 19, 127 21"/>
+    <path d="M132 12 C160 6, 200 18, 228 12"/>
+    <path d="M231 13 C237 10, 234 3, 228 5 C223 7, 225 13, 229 12"/>
+  </g>
+</svg>

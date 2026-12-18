@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 110" preserveAspectRatio="none" fill="none">
+  <!-- Hand-drawn wavy frame with warm porcelain fill & uniform non-scaling cherry-wine stroke -->
+  <path
+    d="M14 9
+       C40 4, 62 12, 88 7
+       C112 3, 134 11, 160 7
+       C182 4, 198 6, 206 10
+       C213 14, 215 24, 213 38
+       C211 52, 217 66, 213 82
+       C211 94, 212 101, 204 103
+       C184 107, 162 99, 136 104
+       C110 108, 86 100, 58 104
+       C36 107, 20 105, 13 101
+       C7 97, 6 86, 8 72
+       C10 56, 4 42, 8 26
+       C10 16, 8 11, 14 9 Z"
+    fill="#FFFEFB"
+    stroke="#A8232F"
+    stroke-width="1.6"
+    stroke-opacity="0.72"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+    vector-effect="non-scaling-stroke"
+  />
+</svg>

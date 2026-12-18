@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" fill="none">
+  <!-- Hand-drawn double-line ribbon bow (soft aesthetic) -->
+  <g stroke="#A8232F" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left loop -->
+    <path d="M98 62 C80 42, 46 12, 24 26 C6 38, 22 74, 96 64" stroke-width="3.2"/>
+    <path d="M96 59 C78 44, 48 22, 30 32 C18 40, 32 66, 92 62" stroke-width="1.6" opacity="0.8"/>
+    <!-- Right loop -->
+    <path d="M102 62 C120 42, 154 12, 176 26 C194 38, 178 74, 104 64" stroke-width="3.2"/>
+    <path d="M104 59 C122 44, 152 22, 170 32 C182 40, 168 66, 108 62" stroke-width="1.6" opacity="0.8"/>
+    <!-- Knot -->
+    <path d="M92 56 C96 52, 106 52, 108 58 C110 66, 104 72, 98 71 C91 70, 89 61, 92 56 Z" stroke-width="3"/>
+    <!-- Left tail -->
+    <path d="M94 70 C86 92, 70 118, 50 146" stroke-width="3.2"/>
+    <path d="M100 72 C94 96, 82 122, 66 150" stroke-width="1.8" opacity="0.85"/>
+    <path d="M50 146 C56 144, 60 148, 66 150" stroke-width="2.4"/>
+    <!-- Right tail -->
+    <path d="M106 70 C116 92, 130 116, 152 142" stroke-width="3.2"/>
+    <path d="M100 72 C108 98, 120 124, 138 150" stroke-width="1.8" opacity="0.85"/>
+    <path d="M152 142 C148 147, 143 147, 138 150" stroke-width="2.4"/>
+  </g>
+</svg>
