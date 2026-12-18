@@ -1,5 +1,5 @@
 <img width="1280" height="300" alt="271429a1b1cb41ff1403ed57bd9b1a7d-ezgif com-resize" src="https://github.com/user-attachments/assets/ecf5c127-72d2-47e4-bd76-51abd4ad0a3d" />
-﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌
+﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌﹌
 # EscalaPro
 
 Aplicação web para organização de escalas de trabalho com soma automática de carga horária, gestão de múltiplas empresas, geração automática de escala mensal/anual e exportação em calendário PDF pronto para impressão em parede.
