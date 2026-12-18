@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
+  CheckCircle2,
   Clock,
   Download,
   FileText,
+  Info,
   Pencil,
   Printer,
   Settings,
@@ -11,6 +14,7 @@ import {
 import brandMarkSvg from './assets/brand-mark.svg';
 import bowSvg from './assets/bow.svg';
 import flourishDividerSvg from './assets/flourish-divider.svg';
+import { runViewTransition } from './utils/transitions';
 import type {
   AppData,
   AppSettings,
@@ -57,6 +61,7 @@ import {
   type CreateCompanyOptions,
 } from './utils/storage';
 import { CompaniesHome } from './components/CompaniesHome';
+import { LoadingScreen, type LoadingMode } from './components/LoadingScreen';
 import { ScheduleGrid } from './components/ScheduleGrid';
 import type { AutoScheduleRequest } from './components/AutoScheduleDialog';
 import { SummaryPanel } from './components/SummaryPanel';
@@ -65,15 +70,66 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { PdfExportDialog } from './components/PdfExportDialog';
 
 type ActiveView = 'schedule' | 'summary';
+type ToastVariant = 'success' | 'error' | 'info';
+
+interface ToastState {
+  id: number;
+  message: string;
+  variant: ToastVariant;
+}
+
+interface CellFeedback {
+  key: string;
+  type: 'ok' | 'err';
+  seq: number;
+}
+
+function inferToastVariant(msg: string): ToastVariant {
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes('erro') ||
+    lower.includes('inválid') ||
+    lower.includes('bloquead') ||
+    lower.includes('pendênc') ||
+    lower.includes('ausente') ||
+    lower.includes('não pode')
+  ) {
+    return 'error';
+  }
+  if (
+    lower.includes('salva') ||
+    lower.includes('salvo') ||
+    lower.includes('criada') ||
+    lower.includes('gerada') ||
+    lower.includes('gerado') ||
+    lower.includes('atualizad') ||
+    lower.includes('restaurad') ||
+    lower.includes('exportad') ||
+    lower.includes('copiad') ||
+    lower.includes('baixad') ||
+    lower.includes('duplicada') ||
+    lower.includes('importado')
+  ) {
+    return 'success';
+  }
+  return 'info';
+}
 
 interface CompanyWorkspaceViewProps {
   data: AppData;
   setData: (updater: AppData | ((prev: AppData) => AppData)) => void;
   onBackToHome: () => void;
-  showToast: (msg: string) => void;
+  onScreenTransition: (label: string, sublabel: string, action: () => void) => void;
+  showToast: (msg: string, variant?: ToastVariant) => void;
 }
 
-function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: CompanyWorkspaceViewProps) {
+function CompanyWorkspaceView({
+  data,
+  setData,
+  onBackToHome,
+  onScreenTransition,
+  showToast,
+}: CompanyWorkspaceViewProps) {
   const [activeView, setActiveView] = useState<ActiveView>('schedule');
   const [viewMode, setViewMode] = useState<ViewMode>(() => data.settings.defaultView);
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
@@ -87,6 +143,24 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
   const [pdfHiddenEmployeeIds, setPdfHiddenEmployeeIds] = useState<string[]>([]);
   const [pdfIncludeSummary, setPdfIncludeSummary] = useState(true);
   const [generationDiagnostics, setGenerationDiagnostics] = useState<ScheduleDiagnostic[]>([]);
+  const [cellFeedback, setCellFeedback] = useState<CellFeedback | null>(null);
+  const cellFeedbackTimerRef = useRef<number | null>(null);
+
+  const triggerCellFeedback = useCallback((key: string, type: 'ok' | 'err') => {
+    if (cellFeedbackTimerRef.current) {
+      window.clearTimeout(cellFeedbackTimerRef.current);
+    }
+    setCellFeedback((prev) => ({ key, type, seq: (prev?.seq ?? 0) + 1 }));
+    cellFeedbackTimerRef.current = window.setTimeout(() => {
+      setCellFeedback(null);
+    }, 460);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (cellFeedbackTimerRef.current) window.clearTimeout(cellFeedbackTimerRef.current);
+    };
+  }, []);
 
   const dates = useMemo(
     () => getPeriodDates(anchorDate, viewMode, data.settings.weekStartsOn),
@@ -147,7 +221,8 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
         shiftMap
       );
       if (!compCheck.ok) {
-        showToast(compCheck.reason || 'Acompanhante obrigatória ausente neste turno.');
+        triggerCellFeedback(makeAssignmentKey(employeeId, dateKey), 'err');
+        showToast(compCheck.reason || 'Acompanhante obrigatória ausente neste turno.', 'error');
         return;
       }
     }
@@ -155,7 +230,8 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
     // 2. Check auto-block on target employee ONLY (anchor is NEVER blocked by dependents!)
     const block = checkWorkloadBlock(targetEmp, dateKey, assignment, data.assignments, shiftMap, data.settings);
     if (block.blocked) {
-      showToast(block.reason || 'Bloqueado: carga horária limite excedida.');
+      triggerCellFeedback(makeAssignmentKey(employeeId, dateKey), 'err');
+      showToast(block.reason || 'Bloqueado: carga horária limite excedida.', 'error');
       return;
     }
 
@@ -212,6 +288,7 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
     }
 
     setData((prev) => ({ ...prev, assignments: nextAssignments }));
+    triggerCellFeedback(key, 'ok');
 
     if (strandedDependents.length > 0) {
       showToast(
@@ -757,14 +834,24 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
             <button
               type="button"
               aria-current={activeView === 'schedule' ? 'page' : undefined}
-              onClick={() => setActiveView('schedule')}
+              onClick={() => {
+                if (activeView === 'schedule') return;
+                onScreenTransition('Escala de Trabalho', 'Carregando grade de turnos...', () =>
+                  setActiveView('schedule')
+                );
+              }}
             >
               Escala
             </button>
             <button
               type="button"
               aria-current={activeView === 'summary' ? 'page' : undefined}
-              onClick={() => setActiveView('summary')}
+              onClick={() => {
+                if (activeView === 'summary') return;
+                onScreenTransition('Resumo de Carga Horária', 'Calculando horas e alertas...', () =>
+                  setActiveView('summary')
+                );
+              }}
             >
               Resumo
               {totalAlerts > 0 ? <span className="pill pill-danger">{totalAlerts}</span> : null}
@@ -809,18 +896,20 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
         </div>
       </header>
 
-      <main className="app-main">
+      <main id="main-view-anchor" tabIndex={-1} className="app-main view-focus-anchor">
         {activeView === 'schedule' ? (
           <ScheduleGrid
             data={data}
             dates={dates}
             anchorDate={anchorDate}
             viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            onSelectDateAndMode={(nextDate, nextMode) => {
-              setAnchorDate(nextDate);
-              setViewMode(nextMode);
-            }}
+            onViewModeChange={(mode) => runViewTransition(() => setViewMode(mode))}
+            onSelectDateAndMode={(nextDate, nextMode) =>
+              runViewTransition(() => {
+                setAnchorDate(nextDate);
+                setViewMode(nextMode);
+              })
+            }
             onNavigate={(dir) => setAnchorDate((prev) => shiftAnchorDate(prev, viewMode, dir))}
             onGoToday={() => setAnchorDate(new Date())}
             onSetAssignment={handleSetAssignment}
@@ -833,15 +922,18 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
             onExportMonthlyPDF={handleOpenPdfModal}
             generationDiagnostics={generationDiagnostics}
             onDismissWarnings={() => setGenerationDiagnostics([])}
+            cellFeedback={cellFeedback}
           />
         ) : (
-          <SummaryPanel
-            data={data}
-            dates={dates}
-            viewMode={viewMode}
-            onExportCSV={handleExportCSV}
-            onExportMonthlyPDF={handleOpenPdfModal}
-          />
+          <div className="view-stage">
+            <SummaryPanel
+              data={data}
+              dates={dates}
+              viewMode={viewMode}
+              onExportCSV={handleExportCSV}
+              onExportMonthlyPDF={handleOpenPdfModal}
+            />
+          </div>
         )}
       </main>
 
@@ -898,10 +990,110 @@ function CompanyWorkspaceView({ data, setData, onBackToHome, showToast }: Compan
 export function App() {
   const [store, setStore] = useState<MultiCompanyStore>(() => loadWorkspaces());
   const [activeCompanyId, setActiveCompanyId] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [loadingOverlay, setLoadingOverlay] = useState<{
+    visible: boolean;
+    mode: LoadingMode;
+    label: string;
+    sublabel: string;
+  }>({
+    visible: true,
+    mode: 'splash',
+    label: 'EscalaPro',
+    sublabel: 'Preparando suas escalas com carinho',
+  });
+  const toastSeqRef = useRef(0);
+  const transitionTimersRef = useRef<number[]>([]);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
+  const clearTransitionTimers = useCallback(() => {
+    for (const id of transitionTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    transitionTimersRef.current = [];
+  }, []);
+
+  // Soft boutique splash screen on initial opening (waits for fonts + brief serene reveal)
+  useEffect(() => {
+    let cancelled = false;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const minDelay = reduced ? 180 : 680;
+    const maxDelay = reduced ? 320 : 1150;
+
+    const minTimer = new Promise<void>((resolve) => {
+      const id = window.setTimeout(resolve, minDelay);
+      transitionTimersRef.current.push(id);
+    });
+    const fontWait =
+      typeof document !== 'undefined' && document.fonts?.ready
+        ? Promise.race([
+            document.fonts.ready.then(() => undefined),
+            new Promise<void>((resolve) => {
+              const id = window.setTimeout(resolve, maxDelay);
+              transitionTimersRef.current.push(id);
+            }),
+          ])
+        : Promise.resolve();
+
+    Promise.all([minTimer, fontWait]).then(() => {
+      if (cancelled) return;
+      setLoadingOverlay((prev) => (prev.mode === 'splash' ? { ...prev, visible: false } : prev));
+    });
+
+    return () => {
+      cancelled = true;
+      clearTransitionTimers();
+    };
+  }, [clearTransitionTimers]);
+
+  // Smooth frosted transition loading screen between major views
+  const triggerScreenTransition = useCallback(
+    (label: string, sublabel: string, action: () => void) => {
+      clearTransitionTimers();
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (reduced) {
+        action();
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLElement>('#main-view-anchor')?.focus({ preventScroll: true });
+        });
+        return;
+      }
+
+      setLoadingOverlay({
+        visible: true,
+        mode: 'transition',
+        label,
+        sublabel,
+      });
+
+      const swapId = window.setTimeout(() => {
+        action();
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        const hideId = window.setTimeout(() => {
+          setLoadingOverlay((prev) => ({ ...prev, visible: false }));
+          requestAnimationFrame(() => {
+            document.querySelector<HTMLElement>('#main-view-anchor')?.focus({ preventScroll: true });
+          });
+        }, 190);
+        transitionTimersRef.current.push(hideId);
+      }, 170);
+
+      transitionTimersRef.current.push(swapId);
+    },
+    [clearTransitionTimers]
+  );
+
+  const showToast = useCallback((message: string, variant?: ToastVariant) => {
+    toastSeqRef.current += 1;
+    setToast({
+      id: toastSeqRef.current,
+      message,
+      variant: variant ?? inferToastVariant(message),
+    });
   }, []);
 
   useEffect(() => {
@@ -947,11 +1139,15 @@ export function App() {
         companies: [...prev.companies, created],
       }));
       if (openAfterCreate) {
-        setActiveCompanyId(created.id);
+        triggerScreenTransition(
+          created.data.settings.companyName || 'Nova Empresa',
+          'Abrindo escala da empresa...',
+          () => setActiveCompanyId(created.id)
+        );
       }
-      showToast(`Empresa "${created.data.settings.companyName}" criada!`);
+      showToast(`Empresa "${created.data.settings.companyName}" criada!`, 'success');
     },
-    [showToast]
+    [showToast, triggerScreenTransition]
   );
 
   const handleUpdateCompanyMeta = useCallback(
@@ -1085,7 +1281,12 @@ export function App() {
           key={activeCompany.id}
           data={activeCompany.data}
           setData={handleUpdateActiveCompanyData}
-          onBackToHome={() => setActiveCompanyId(null)}
+          onBackToHome={() =>
+            triggerScreenTransition('Suas Empresas', 'Voltando à tela inicial...', () =>
+              setActiveCompanyId(null)
+            )
+          }
+          onScreenTransition={triggerScreenTransition}
           showToast={showToast}
         />
       ) : (
@@ -1111,10 +1312,17 @@ export function App() {
             </div>
           </header>
 
-          <main className="app-main">
+          <main id="main-view-anchor" tabIndex={-1} className="app-main view-focus-anchor">
             <CompaniesHome
               companies={store.companies}
-              onSelectCompany={(id) => setActiveCompanyId(id)}
+              onSelectCompany={(id) => {
+                const target = store.companies.find((c) => c.id === id);
+                triggerScreenTransition(
+                  target?.data.settings.companyName || 'Empresa',
+                  'Abrindo escala da empresa...',
+                  () => setActiveCompanyId(id)
+                );
+              }}
               onCreateCompany={handleCreateCompany}
               onUpdateCompanyMeta={handleUpdateCompanyMeta}
               onDuplicateCompany={handleDuplicateCompany}
@@ -1137,9 +1345,30 @@ export function App() {
         </>
       )}
 
+      <LoadingScreen
+        visible={loadingOverlay.visible}
+        mode={loadingOverlay.mode}
+        label={loadingOverlay.label}
+        sublabel={loadingOverlay.sublabel}
+      />
+
       {toast ? (
-        <div className="toast no-print" role="status" aria-live="polite">
-          {toast}
+        <div
+          key={toast.id}
+          className={`toast toast-${toast.variant} no-print`}
+          role={toast.variant === 'error' ? 'alert' : 'status'}
+          aria-live={toast.variant === 'error' ? 'assertive' : 'polite'}
+        >
+          <span className="toast-icon" aria-hidden="true">
+            {toast.variant === 'success' ? (
+              <CheckCircle2 size={15} />
+            ) : toast.variant === 'error' ? (
+              <AlertCircle size={15} />
+            ) : (
+              <Info size={15} />
+            )}
+          </span>
+          <span>{toast.message}</span>
         </div>
       ) : null}
     </div>

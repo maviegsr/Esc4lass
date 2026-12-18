@@ -64,6 +64,7 @@ interface ScheduleGridProps {
   onExportMonthlyPDF: (visibleEmployees: Employee[], customAnchorDate?: Date) => void;
   generationDiagnostics: ScheduleDiagnostic[];
   onDismissWarnings: () => void;
+  cellFeedback?: { key: string; type: 'ok' | 'err'; seq: number } | null;
 }
 
 const ERASER_TOKEN = '__ERASER__';
@@ -94,6 +95,7 @@ export function ScheduleGrid({
   onExportMonthlyPDF,
   generationDiagnostics,
   onDismissWarnings,
+  cellFeedback,
 }: ScheduleGridProps) {
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [brushShiftId, setBrushShiftId] = useState<string | null>(null);
@@ -416,17 +418,19 @@ export function ScheduleGrid({
       </div>
 
       {viewMode === 'year' ? (
-        <AnnualScheduleView
-          data={data}
-          year={anchorDate.getFullYear()}
-          employees={activeEmployees}
-          onOpenMonth={(yr, monthIdx) =>
-            onSelectDateAndMode(new Date(yr, monthIdx, 1, 12, 0, 0, 0), 'month')
-          }
-          onExportMonthPDF={(monthDate, emps) => onExportMonthlyPDF(emps, monthDate)}
-        />
+        <div className="view-stage">
+          <AnnualScheduleView
+            data={data}
+            year={anchorDate.getFullYear()}
+            employees={activeEmployees}
+            onOpenMonth={(yr, monthIdx) =>
+              onSelectDateAndMode(new Date(yr, monthIdx, 1, 12, 0, 0, 0), 'month')
+            }
+            onExportMonthPDF={(monthDate, emps) => onExportMonthlyPDF(emps, monthDate)}
+          />
+        </div>
       ) : (
-        <>
+        <div key={viewMode} className="view-stage" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       {/* Compact Liquid Glass Quick Status Strip */}
       <div className="glass-strip no-print">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', fontSize: '0.8rem' }}>
@@ -637,7 +641,14 @@ export function ScheduleGrid({
                           ? 'col-weekend'
                           : '';
 
-                    const assignment = data.assignments[makeAssignmentKey(emp.id, dateKey)];
+                    const cellKey = makeAssignmentKey(emp.id, dateKey);
+                    const assignment = data.assignments[cellKey];
+                    const fbClass =
+                      cellFeedback?.key === cellKey
+                        ? cellFeedback.type === 'ok'
+                          ? 'cell-feedback-ok'
+                          : 'cell-feedback-err'
+                        : '';
                     const shift = assignment ? shiftMap.get(assignment.shiftId) : undefined;
                     const mins = getAssignmentMinutes(assignment, shiftMap);
                     const hasCustom = Boolean(
@@ -669,7 +680,7 @@ export function ScheduleGrid({
                       <td key={dateKey} className={colClass}>
                         <button
                           type="button"
-                          className={`cell-btn ${shift ? 'assigned' : ''} ${isCellLocked ? 'locked' : ''}`}
+                          className={`cell-btn ${shift ? 'assigned' : ''} ${isCellLocked ? 'locked' : ''} ${fbClass}`}
                           style={shift ? ({ '--cell-color': shift.color } as React.CSSProperties) : undefined}
                           title={tooltip}
                           aria-label={`${emp.name}, ${getWeekdayShort(date)} ${date.getDate()}/${date.getMonth() + 1}: ${
@@ -867,7 +878,7 @@ export function ScheduleGrid({
         items={generationDiagnostics.length > 0 ? generationDiagnostics : liveTableIssues}
         onDismiss={generationDiagnostics.length > 0 ? onDismissWarnings : undefined}
       />
-        </>
+        </div>
       )}
 
       {/* Cell Edit Modal */}

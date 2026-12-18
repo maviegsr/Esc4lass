@@ -342,6 +342,7 @@ export function AnnualScheduleView({
             <article
               key={m.monthIndex}
               className={`annual-month-card ${isCurrentMonth ? 'is-current-month' : ''}`}
+              style={{ '--stagger-i': m.monthIndex } as React.CSSProperties}
             >
               <header className="annual-month-header">
                 <button

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ChevronDown,
   ChevronRight,
   Clock,
   Gauge,
@@ -219,7 +218,11 @@ export function DiagnosticsPanel({
                   <span className="diag-category-badge tabular">
                     {catItems.length} {catItems.length === 1 ? 'item' : 'itens'}
                   </span>
-                  {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
+                  <ChevronRight
+                    size={15}
+                    className={`diag-chevron ${!isCollapsed ? 'is-open' : ''}`}
+                    aria-hidden="true"
+                  />
                 </span>
               </button>
 

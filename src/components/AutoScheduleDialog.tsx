@@ -254,7 +254,9 @@ export function AutoScheduleDialog({
                 >
                   <Minus size={14} />
                 </button>
-                <span className="stepper-value tabular">{minMorningStaff}</span>
+                <span key={minMorningStaff} className="stepper-value is-ticking tabular">
+                  {minMorningStaff}
+                </span>
                 <button
                   type="button"
                   className="stepper-btn"
@@ -283,7 +285,9 @@ export function AutoScheduleDialog({
                 >
                   <Minus size={14} />
                 </button>
-                <span className="stepper-value tabular">{minAfternoonStaff}</span>
+                <span key={minAfternoonStaff} className="stepper-value is-ticking tabular">
+                  {minAfternoonStaff}
+                </span>
                 <button
                   type="button"
                   className="stepper-btn"
@@ -312,7 +316,9 @@ export function AutoScheduleDialog({
                 >
                   <Minus size={14} />
                 </button>
-                <span className="stepper-value tabular">{minSundayStaff}</span>
+                <span key={minSundayStaff} className="stepper-value is-ticking tabular">
+                  {minSundayStaff}
+                </span>
                 <button
                   type="button"
                   className="stepper-btn"

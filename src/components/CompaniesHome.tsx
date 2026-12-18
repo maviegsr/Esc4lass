@@ -263,7 +263,7 @@ export function CompaniesHome({
         </div>
       ) : (
         <div className="companies-grid">
-          {filteredCompanies.map((company) => {
+          {filteredCompanies.map((company, idx) => {
             const activeCount = company.data.employees.filter((e) => e.active).length;
             const workShiftCount = company.data.shiftTypes.filter((s) => s.countsAsWork).length;
             const assignmentCount = Object.keys(company.data.assignments).length;
@@ -277,7 +277,12 @@ export function CompaniesHome({
               <article
                 key={company.id}
                 className="company-card"
-                style={{ '--company-accent': company.accentColor } as React.CSSProperties}
+                style={
+                  {
+                    '--company-accent': company.accentColor,
+                    '--stagger-i': idx,
+                  } as React.CSSProperties
+                }
               >
                 <div className="company-card-band" aria-hidden="true" />
 
@@ -382,7 +387,12 @@ export function CompaniesHome({
           })}
 
           {/* Dashed Quick-Add Card */}
-          <button type="button" className="company-card-add" onClick={openCreateModal}>
+          <button
+            type="button"
+            className="company-card-add"
+            style={{ '--stagger-i': filteredCompanies.length } as React.CSSProperties}
+            onClick={openCreateModal}
+          >
             <span className="company-card-add-icon" aria-hidden="true">
               <Plus size={22} />
             </span>
